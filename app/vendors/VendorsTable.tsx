@@ -134,7 +134,7 @@ export default function Vendors() {
         setLoading(true);
         const token = localStorage.getItem("token");
         const res = await axios.get(
-          "https://vi-farm-backend.onrender.com/api/admin/vendors",
+          "https://api.viafarm.in/api/admin/vendors",
           { headers: { Authorization: `Bearer ${token}` } }
         );
         setVendors(res.data.data || []);
@@ -175,7 +175,7 @@ export default function Vendors() {
       const token = localStorage.getItem("token");
 
       const res = await axios.get(
-        `https://vi-farm-backend.onrender.com/api/admin/vendor/${vendor._id}`,
+        `https://api.viafarm.in/api/admin/vendor/${vendor._id}`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
@@ -220,7 +220,7 @@ export default function Vendors() {
       const token = localStorage.getItem("token");
       const newStatus = vendor.status === "Blocked" ? "Active" : "Blocked";
       const res = await axios.put(
-        `https://vi-farm-backend.onrender.com/api/admin/vendors/${vendor._id}/status`,
+        `https://api.viafarm.in/api/admin/vendors/${vendor._id}/status`,
         { status: newStatus },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -240,7 +240,7 @@ export default function Vendors() {
     try {
       const token = localStorage.getItem("token");
       const res = await axios.put(
-        `https://vi-farm-backend.onrender.com/api/admin/vendors/${vendor._id}/approve`,
+        `https://api.viafarm.in/api/admin/vendors/${vendor._id}/approve`,
         {},
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -277,7 +277,7 @@ export default function Vendors() {
     try {
       const token = localStorage.getItem("token");
       const res = await axios.put(
-        `https://vi-farm-backend.onrender.com/api/admin/vendors/${selectedVendor._id}/reject`,
+        `https://api.viafarm.in/api/admin/vendors/${selectedVendor._id}/reject`,
         { rejectionReason: rejectReason },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -307,7 +307,7 @@ export default function Vendors() {
     try {
       const token = localStorage.getItem("token");
       const res = await axios.delete(
-        `https://vi-farm-backend.onrender.com/api/admin/vendors/${vendor._id}`,
+        `https://api.viafarm.in/api/admin/vendors/${vendor._id}`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
       if (res.data?.success) {

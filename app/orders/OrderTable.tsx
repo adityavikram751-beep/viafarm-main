@@ -33,7 +33,7 @@ export default function BuyerOrdersPanel() {
   const [filter, setFilter] = useState("All");
   const [filterOpen, setFilterOpen] = useState(false);
 
-  const baseURL ="https://vi-farm-backend.onrender.com";
+  const baseURL ="https://api.viafarm.in";
   const filterRef = useRef<HTMLDivElement>(null);
 
   // ✅ Close dropdown on outside click

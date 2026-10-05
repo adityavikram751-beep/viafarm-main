@@ -7,7 +7,7 @@ import { capitalizeFirstWord } from "@/lib/utils";
 import socket from "../lib/socket";
 
 export default function SettingsPage() {
-  const BASE_URL = "https://vi-farm-backend.onrender.com";
+  const BASE_URL = "https://api.viafarm.in";
 
   const [activeTab, setActiveTab] = useState("general");
   const [loading, setLoading] = useState(false);

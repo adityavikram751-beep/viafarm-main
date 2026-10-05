@@ -63,7 +63,7 @@ interface BuyerDetail {
   }[];
 }
 
-const BASE_URL = "https://vi-farm-backend.onrender.com";
+const BASE_URL = "https://api.viafarm.in";
 
 const formatLocation = (location: string | Record<string, any>): string => {
   if (!location) return "—";
