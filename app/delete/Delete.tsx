@@ -65,53 +65,74 @@ export default function DeleteRequestsPage() {
     return matchesSearch && matchesFilter;
   });
 
-  const updateStatus = async (
-    id: string,
-    status: RequestStatus
-  ) => {
-    try {
-      setActionLoading(true);
-      setError("");
+  const getAuthHeaders = () => {
+    const token = localStorage.getItem("token");
   
-      const response = await fetch(
-        `${BASE_URL}/api/account-deletion/account-deletion-request`,
-        {
-          method: "POST",
-          credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            requestId: id,
-            action: status === "Approved" ? "approve" : "reject",
-            ...(status === "Rejected" && {
-              adminRemarks: adminRemarks.trim(),
-            }),
-          }),
-        }
-      );
-  
-      const result = await response.json();
-  
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || "Failed to update request");
-      }
-  
-      setConfirmAction(null);
-      setSelected(null);
-      setAdminRemarks("");
-  
-      await fetchRequests();
-  
-    } catch (err) {
-      console.error(err);
-      setError(
-        err instanceof Error ? err.message : "Failed to update request"
-      );
-    } finally {
-      setActionLoading(false);
-    }
+    return {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    };
   };
+
+  
+const updateStatus = async (
+  id: string,
+  status: RequestStatus
+) => {
+  try {
+    setActionLoading(true);
+    setError("");
+
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      throw new Error("Admin token not found. Please login again.");
+    }
+
+    const response = await fetch(
+      `${BASE_URL}/api/account-deletion/account-deletion-request`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          requestId: id,
+          action: status === "Approved" ? "approve" : "reject",
+          ...(status === "Rejected" && {
+            adminRemarks: adminRemarks.trim(),
+          }),
+        }),
+      }
+    );
+
+    const result = await response.json();
+
+    console.log("UPDATE DELETE REQUEST RESPONSE:", result);
+
+    if (!response.ok || !result.success) {
+      throw new Error(
+        result.message || "Failed to update request"
+      );
+    }
+
+    setConfirmAction(null);
+    setSelected(null);
+    setAdminRemarks("");
+
+    await fetchRequests();
+
+  } catch (err) {
+    console.error("UPDATE STATUS ERROR:", err);
+
+    setError(
+      err instanceof Error ? err.message : "Failed to update request"
+    );
+  } finally {
+    setActionLoading(false);
+  }
+};
 
   const statusStyle = (status: RequestStatus) => {
     switch (status) {
@@ -124,62 +145,77 @@ export default function DeleteRequestsPage() {
     }
   };
 
-  const fetchRequests = async () => {
-    console.log("FETCH REQUESTS FUNCTION CALLED");
-    try {
-      setLoading(true);
-      setError("");
   
-      const response = await fetch(
-        `${BASE_URL}/api/account-deletion/admin/requests`,
-        {
-          method: "GET",
-          credentials: "include",
-        }
-      );
-  
-      const result = await response.json();
-  
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || "Failed to fetch requests");
-      }
-  
-      const formattedRequests: DeleteRequest[] = (result.data || []).map(
-        (item: any) => ({
-          id: item._id,
-          userId: item.userId,
-          name: item.fullName,
-          email: item.email,
-          mobileNumber: item.mobileNumber,
-          reason: item.reason,
-          description: item.description,
-          date: new Date(item.createdAt).toLocaleDateString("en-IN", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-          }),
-          status:
-            item.status?.toLowerCase() === "approved"
-              ? "Approved"
-              : item.status?.toLowerCase() === "rejected"
-              ? "Rejected"
-              : "Pending",
-          adminRemarks: item.adminRemarks,
-          isConfirmed: item.isConfirmed,
-        })
-      );
-  
-      setRequests(formattedRequests);
-  
-    } catch (err) {
-      console.error(err);
-      setError(
-        err instanceof Error ? err.message : "Something went wrong"
-      );
-    } finally {
-      setLoading(false);
+const fetchRequests = async () => {
+  try {
+    setLoading(true);
+    setError("");
+
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      throw new Error("Admin token not found. Please login again.");
     }
-  };
+
+    const response = await fetch(
+      `${BASE_URL}/api/account-deletion/admin/requests`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      }
+    );
+
+    const result = await response.json();
+
+    console.log("DELETE API RESPONSE:", result);
+
+    if (!response.ok || !result.success) {
+      throw new Error(
+        result.message || `Request failed: ${response.status}`
+      );
+    }
+
+    const formattedRequests: DeleteRequest[] = (
+      result.data || []
+    ).map((item: any) => ({
+      id: item._id,
+      userId: item.userId,
+      name: item.fullName,
+      email: item.email,
+      mobileNumber: item.mobileNumber,
+      reason: item.reason,
+      description: item.description,
+      date: new Date(item.createdAt).toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      }),
+      status:
+        item.status?.toLowerCase() === "approved"
+          ? "Approved"
+          : item.status?.toLowerCase() === "rejected"
+          ? "Rejected"
+          : "Pending",
+      adminRemarks: item.adminRemarks,
+      isConfirmed: item.isConfirmed,
+    }));
+
+    setRequests(formattedRequests);
+
+  } catch (err) {
+    console.error("FETCH DELETE REQUEST ERROR:", err);
+
+    setError(
+      err instanceof Error ? err.message : "Something went wrong"
+    );
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   useEffect(() => {
     console.log("DELETE PAGE MOUNTED");
