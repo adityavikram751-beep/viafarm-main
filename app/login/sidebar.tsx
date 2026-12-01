@@ -12,7 +12,7 @@ import {
   Settings,
   LayoutDashboard,
   Image as ImageIcon,
-  LogOut,
+  LogOut, Trash2,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
@@ -24,6 +24,7 @@ const routes = [
   { href: "/orders", label: "Orders", icon: ShoppingCart },
   { href: "/settings", label: "Settings", icon: Settings },
   { href: "/manageapp", label: "Manage App", icon: ImageIcon },
+  { href: "/delete", label : "Delete Requests", icon: Trash2},
 ]
 
 export function Sidebar() {
@@ -36,7 +37,7 @@ export function Sidebar() {
   }
 
   return (
-    <aside className="fixed top-0 left-0 h-screen w-64 bg-white rounded-r-4xl border-r-4 flex flex-col justify-between border-amber-600">
+    <aside className="fixed top-0 left-0 h-screen w-64 bg-white rounded-r-4xl border-r-4 border-amber-600 flex flex-col justify-between overflow-y-auto">
       {/* Logo */}
       <div>
         <div className="p-4 flex flex-col items-center justify-center">
@@ -50,8 +51,7 @@ export function Sidebar() {
           />
         </div>
 
-        {/* Navigation */}
-        <nav className="p-4 space-y-8">
+        <nav className="p-4 flex flex-col gap-2">
           {routes.map((route) => {
             const Icon = route.icon
             const isActive = pathname === route.href
@@ -61,7 +61,7 @@ export function Sidebar() {
                 <Button
                   variant="ghost"
                   className={cn(
-                    "w-48 justify-start text-base text-gray-900 p-2 m-4 rounded-lg transition-all duration-200 font-semibold",
+                    "w-full justify-start text-base text-gray-900 p-2 rounded-lg transition-all duration-200 font-semibold",
                     isActive
                       ? "bg-green-500 text-white hover:bg-green-500"
                       : "hover:bg-green-500 hover:text-white"
