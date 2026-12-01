@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Search,
   Trash2,
@@ -9,73 +9,45 @@ import {
   XCircle,
   Clock,
   User,
-  Mail,
   CalendarDays,
   Eye,
   X,
   AlertTriangle,
 } from "lucide-react";
 
+const BASE_URL = "https://api.viafarm.in";
+
 type RequestStatus = "Pending" | "Approved" | "Rejected";
 
 type DeleteRequest = {
-  id: number;
+  id: string;
+  userId: string;
   name: string;
   email: string;
-  role: string;
+  mobileNumber: string;
   reason: string;
+  description: string;
   date: string;
   status: RequestStatus;
+  adminRemarks: string | null;
+  isConfirmed: boolean;
 };
 
-const initialRequests: DeleteRequest[] = [
-  {
-    id: 1,
-    name: "Rahul Sharma",
-    email: "rahul@gmail.com",
-    role: "Vendor",
-    reason: "I am no longer using the platform.",
-    date: "30 Nov 2026",
-    status: "Pending",
-  },
-  {
-    id: 2,
-    name: "Priya Verma",
-    email: "priya@gmail.com",
-    role: "Buyer",
-    reason: "Switching to another service.",
-    date: "29 Nov 2026",
-    status: "Pending",
-  },
-  {
-    id: 3,
-    name: "Amit Kumar",
-    email: "amit@gmail.com",
-    role: "Vendor",
-    reason: "Closing my farming business.",
-    date: "28 Nov 2026",
-    status: "Approved",
-  },
-  {
-    id: 4,
-    name: "Sneha Patel",
-    email: "sneha@gmail.com",
-    role: "Buyer",
-    reason: "Privacy concerns.",
-    date: "27 Nov 2026",
-    status: "Rejected",
-  },
-];
-
 export default function DeleteRequestsPage() {
-  const [requests, setRequests] = useState(initialRequests);
+  console.log("DELETE REQUESTS PAGE IS LOADED");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
   const [selected, setSelected] = useState<DeleteRequest | null>(null);
   const [confirmAction, setConfirmAction] = useState<{
-    id: number;
+    id: string;
     status: RequestStatus;
   } | null>(null);
+  const [requests, setRequests] = useState<DeleteRequest[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [actionLoading, setActionLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const [adminRemarks, setAdminRemarks] = useState("");
 
   const pending = requests.filter(r => r.status === "Pending").length;
   const approved = requests.filter(r => r.status === "Approved").length;
@@ -83,8 +55,9 @@ export default function DeleteRequestsPage() {
 
   const filteredRequests = requests.filter(request => {
     const matchesSearch =
-      request.name.toLowerCase().includes(search.toLowerCase()) ||
-      request.email.toLowerCase().includes(search.toLowerCase());
+    (request.name || "").toLowerCase().includes(search.toLowerCase()) ||
+    (request.email || "").toLowerCase().includes(search.toLowerCase()) ||
+    (request.mobileNumber || "").includes(search);
 
     const matchesFilter =
       filter === "All" || request.status === filter;
@@ -92,15 +65,52 @@ export default function DeleteRequestsPage() {
     return matchesSearch && matchesFilter;
   });
 
-  const updateStatus = (id: number, status: RequestStatus) => {
-    setRequests(prev =>
-      prev.map(request =>
-        request.id === id ? { ...request, status } : request
-      )
-    );
-
-    setConfirmAction(null);
-    setSelected(null);
+  const updateStatus = async (
+    id: string,
+    status: RequestStatus
+  ) => {
+    try {
+      setActionLoading(true);
+      setError("");
+  
+      const response = await fetch(
+        `${BASE_URL}/api/account-deletion/account-deletion-request`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            requestId: id,
+            action: status === "Approved" ? "approve" : "reject",
+            ...(status === "Rejected" && {
+              adminRemarks: adminRemarks.trim(),
+            }),
+          }),
+        }
+      );
+  
+      const result = await response.json();
+  
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Failed to update request");
+      }
+  
+      setConfirmAction(null);
+      setSelected(null);
+      setAdminRemarks("");
+  
+      await fetchRequests();
+  
+    } catch (err) {
+      console.error(err);
+      setError(
+        err instanceof Error ? err.message : "Failed to update request"
+      );
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   const statusStyle = (status: RequestStatus) => {
@@ -114,7 +124,72 @@ export default function DeleteRequestsPage() {
     }
   };
 
+  const fetchRequests = async () => {
+    console.log("FETCH REQUESTS FUNCTION CALLED");
+    try {
+      setLoading(true);
+      setError("");
+  
+      const response = await fetch(
+        `${BASE_URL}/api/account-deletion/admin/requests`,
+        {
+          method: "GET",
+          credentials: "include",
+        }
+      );
+  
+      const result = await response.json();
+  
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Failed to fetch requests");
+      }
+  
+      const formattedRequests: DeleteRequest[] = (result.data || []).map(
+        (item: any) => ({
+          id: item._id,
+          userId: item.userId,
+          name: item.fullName,
+          email: item.email,
+          mobileNumber: item.mobileNumber,
+          reason: item.reason,
+          description: item.description,
+          date: new Date(item.createdAt).toLocaleDateString("en-IN", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+          }),
+          status:
+            item.status?.toLowerCase() === "approved"
+              ? "Approved"
+              : item.status?.toLowerCase() === "rejected"
+              ? "Rejected"
+              : "Pending",
+          adminRemarks: item.adminRemarks,
+          isConfirmed: item.isConfirmed,
+        })
+      );
+  
+      setRequests(formattedRequests);
+  
+    } catch (err) {
+      console.error(err);
+      setError(
+        err instanceof Error ? err.message : "Something went wrong"
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    console.log("DELETE PAGE MOUNTED");
+    console.log("API URL:", `${BASE_URL}/api/account-deletion/admin/requests`);
+  
+    fetchRequests();
+  }, []);
+
   return (
+    
     <div className="min-h-screen bg-gray-100 p-4 md:p-8">
 
       {/* Header */}
@@ -194,7 +269,7 @@ export default function DeleteRequestsPage() {
               />
               <input
                 type="text"
-                placeholder="Search by name or email..."
+                placeholder="Search by name, email or mobile..."
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 className="w-full border border-gray-200 rounded-xl pl-10 pr-4 py-3 outline-none focus:ring-2 focus:ring-[#00A63E]"
@@ -220,13 +295,32 @@ export default function DeleteRequestsPage() {
           </div>
         </div>
 
+        {loading && (
+          <div className="text-center py-8 text-gray-500">
+            Loading deletion requests...
+          </div>
+        )}
+
+        {error && (
+          <div className="mx-5 my-4 p-4 rounded-xl bg-red-50 text-red-600 text-sm">
+            {error}
+            <button
+              onClick={fetchRequests}
+              className="ml-3 underline font-semibold"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
         {/* Request List */}
         <div className="overflow-x-auto">
+        {!loading && (
           <table className="w-full text-left min-w-[850px]">
             <thead className="bg-gray-50 text-gray-500 text-sm">
               <tr>
                 <th className="px-6 py-4">User Details</th>
-                <th className="px-6 py-4">Account Type</th>
+                <th className="px-6 py-4">Mobile Number</th>
                 <th className="px-6 py-4">Request Date</th>
                 <th className="px-6 py-4">Status</th>
                 <th className="px-6 py-4">Actions</th>
@@ -254,7 +348,7 @@ export default function DeleteRequestsPage() {
                   </td>
 
                   <td className="px-6 py-5 text-gray-700">
-                    {request.role}
+                    {request.mobileNumber}
                   </td>
 
                   <td className="px-6 py-5 text-gray-600">
@@ -294,10 +388,13 @@ export default function DeleteRequestsPage() {
                           </button>
 
                           <button
-                            onClick={() => setConfirmAction({
-                              id: request.id,
-                              status: "Rejected",
-                            })}
+                            onClick={() => {
+                              setAdminRemarks("");
+                              setConfirmAction({
+                                id: request.id,
+                                status: "Rejected",
+                              });
+                            }}
                             title="Reject request"
                             className="p-2 rounded-lg bg-red-100 text-red-600 hover:bg-red-200"
                           >
@@ -312,11 +409,14 @@ export default function DeleteRequestsPage() {
               ))}
             </tbody>
           </table>
+        )}
 
-          {filteredRequests.length === 0 && (
+          {!loading && filteredRequests.length === 0 && (
             <div className="text-center py-12 text-gray-500">
               <Trash2 className="mx-auto mb-3 text-gray-300" size={35} />
-              No deletion requests found.
+              {requests.length === 0
+                ? "No account deletion requests available."
+                : "No requests match your search or filter."}
             </div>
           )}
         </div>
@@ -343,9 +443,16 @@ export default function DeleteRequestsPage() {
             <div className="space-y-4">
               <Detail label="Name" value={selected.name} />
               <Detail label="Email" value={selected.email} />
-              <Detail label="Account Type" value={selected.role} />
+              <Detail label="Mobile Number" value={selected.mobileNumber} />
+              <Detail label="Description" value={selected.description}/>
               <Detail label="Request Date" value={selected.date} />
               <Detail label="Reason" value={selected.reason} />
+              {selected.adminRemarks && (
+                <Detail
+                  label="Admin Remarks"
+                  value={selected.adminRemarks}
+                />
+              )}
 
               <div>
                 <p className="text-sm text-gray-500 mb-2">Current Status</p>
@@ -358,10 +465,13 @@ export default function DeleteRequestsPage() {
             {selected.status === "Pending" && (
               <div className="flex gap-3 mt-8">
                 <button
-                  onClick={() => setConfirmAction({
-                    id: selected.id,
-                    status: "Rejected",
-                  })}
+                  onClick={() => {
+                    setAdminRemarks("");
+                    setConfirmAction({
+                      id: selected.id,
+                      status: "Rejected",
+                    });
+                  }}
                   className="flex-1 py-3 rounded-xl border border-red-200 text-red-600 font-semibold hover:bg-red-50"
                 >
                   Reject
@@ -383,49 +493,82 @@ export default function DeleteRequestsPage() {
         </div>
       )}
 
-      {/* Confirmation Modal */}
-      {confirmAction && (
-        <div className="fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl">
-            <div className="w-12 h-12 rounded-full bg-yellow-100 flex items-center justify-center mb-4">
-              <AlertTriangle className="text-yellow-600" size={25} />
-            </div>
 
-            <h2 className="text-lg font-bold text-gray-900">
-              {confirmAction.status === "Approved"
-                ? "Approve deletion request?"
-                : "Reject deletion request?"}
-            </h2>
+{/* Confirmation Modal */}
+{confirmAction && (
+  <div className="fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-4">
+    <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl">
 
-            <p className="text-sm text-gray-500 mt-2">
-              Are you sure you want to {confirmAction.status.toLowerCase()} this account deletion request?
-            </p>
+      <div className="w-12 h-12 rounded-full bg-yellow-100 flex items-center justify-center mb-4">
+        <AlertTriangle className="text-yellow-600" size={25} />
+      </div>
 
-            <div className="flex gap-3 mt-6">
-              <button
-                onClick={() => setConfirmAction(null)}
-                className="flex-1 py-2.5 rounded-lg bg-gray-100 text-gray-700 font-semibold"
-              >
-                Cancel
-              </button>
+      <h2 className="text-lg font-bold text-gray-900">
+        {confirmAction.status === "Approved"
+          ? "Approve deletion request?"
+          : "Reject deletion request?"}
+      </h2>
 
-              <button
-                onClick={() => updateStatus(
-                  confirmAction.id,
-                  confirmAction.status
-                )}
-                className={`flex-1 py-2.5 rounded-lg text-white font-semibold ${
-                  confirmAction.status === "Approved"
-                    ? "bg-[#00A63E] hover:bg-green-700"
-                    : "bg-red-600 hover:bg-red-700"
-                }`}
-              >
-                Confirm
-              </button>
-            </div>
-          </div>
+      <p className="text-sm text-gray-500 mt-2">
+        Are you sure you want to {confirmAction.status.toLowerCase()} this account deletion request?
+      </p>
+
+      {error && (
+        <p className="text-sm text-red-600 mt-3">
+          {error}
+        </p>
+      )}
+
+      {confirmAction.status === "Rejected" && (
+        <div className="mt-4">
+          <label className="text-sm font-semibold text-gray-700">
+            Admin Remarks
+          </label>
+
+          <textarea
+            value={adminRemarks}
+            onChange={(e) => setAdminRemarks(e.target.value)}
+            placeholder="Enter rejection reason..."
+            rows={3}
+            className="w-full mt-2 border border-gray-200 rounded-xl p-3 outline-none focus:ring-2 focus:ring-[#00A63E]"
+          />
         </div>
       )}
+
+      <div className="flex gap-3 mt-6">
+        <button
+          onClick={() => {
+            setConfirmAction(null);
+            setAdminRemarks("");
+          }}
+          disabled={actionLoading}
+          className="flex-1 py-2.5 rounded-lg bg-gray-100 text-gray-700 font-semibold"
+        >
+          Cancel
+        </button>
+
+        <button
+          disabled={
+            actionLoading ||
+            (confirmAction.status === "Rejected" && !adminRemarks.trim())
+          }
+          onClick={() =>
+            updateStatus(confirmAction.id, confirmAction.status)
+          }
+          className={`flex-1 py-2.5 rounded-lg text-white font-semibold disabled:opacity-50 ${
+            confirmAction.status === "Approved"
+              ? "bg-[#00A63E] hover:bg-green-700"
+              : "bg-red-600 hover:bg-red-700"
+          }`}
+        >
+          {actionLoading ? "Processing..." : "Confirm"}
+        </button>
+      </div>
+
+    </div>
+  </div>
+)}
+
 
     </div>
   );
