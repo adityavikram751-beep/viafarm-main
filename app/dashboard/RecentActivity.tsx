@@ -3,6 +3,7 @@
 
 import { useState, useEffect } from "react";
 import { formatDistanceToNow, parseISO } from "date-fns";
+import { getToken } from "../utils/authstorage ";
 
 const BASE_URL = "https://api.viafarm.in/api/admin/recent-activity";
 
@@ -48,40 +49,53 @@ export default function RecentActivity() {
   const startIndex = (currentPage - 1) * perPage;
   const currentActivities = allActivities.slice(startIndex, startIndex + perPage);
 
-  useEffect(() => {
-    const fetchActivityData = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        // ✅ Same logic as BuyerOrdersPanel
-        const token =
-          localStorage.getItem("token") || sessionStorage.getItem("token") || "";
+  
+useEffect(() => {
+  const fetchActivityData = async () => {
+    setLoading(true);
+    setError(null);
 
-        if (!token) throw new Error("No auth token found. Please login again.");
+    try {
+      // Get token from the same cookie used during login
+      const token = getToken();
 
-        const res = await fetch(BASE_URL, {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        });
-
-        if (!res.ok) throw new Error(`Failed: ${res.status}`);
-        const json: ApiResponse = await res.json();
-
-        if (json.success && json.data) {
-          setAllActivities(json.data.activities || []);
-        } else throw new Error("Invalid response");
-      } catch (err: any) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
+      if (!token) {
+        throw new Error("No auth token found. Please login again.");
       }
-    };
 
-    fetchActivityData();
-  }, []);
+      const res = await fetch(BASE_URL, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (res.status === 401) {
+        throw new Error("Session expired. Please login again.");
+      }
+
+      if (!res.ok) {
+        throw new Error(`Failed: ${res.status}`);
+      }
+
+      const json: ApiResponse = await res.json();
+
+      if (json.success && json.data) {
+        setAllActivities(json.data.activities || []);
+      } else {
+        throw new Error("Invalid response");
+      }
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  fetchActivityData();
+}, []);
+
 
   const handlePrev = () => currentPage > 1 && setCurrentPage(currentPage - 1);
   const handleNext = () =>

@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { getToken } from "../utils/authstorage ";
 
 // ---------------- API CONFIG ----------------
 const BASE_URL = "https://api.viafarm.in/api/admin/dashboard";
+
 
 // ---------------- INTERFACES ----------------
 interface DashboardCardData {
@@ -83,57 +85,58 @@ export default function StatsCards() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchDashboardData = async () => {
-      setLoading(true);
-      setError(null);
+  
+useEffect(() => {
+  const fetchDashboardData = async () => {
+    setLoading(true);
+    setError(null);
 
-      try {
-        // ✅ Get token dynamically from local or session storage
-        const token =
-          localStorage.getItem("token") || sessionStorage.getItem("token") || "";
+    try {
+      // Get token from the same cookie used during login
+      const token = getToken();
 
-        if (!token) {
-          throw new Error("Authorization token not found. Please login again.");
-        }
-
-        const res = await fetch(BASE_URL, {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        });
-
-        if (res.status === 401) {
-          throw new Error(
-            "401 Unauthorized: Token is invalid or expired. Please login again."
-          );
-        }
-
-        if (!res.ok) {
-          throw new Error(`Failed to fetch data. HTTP Status: ${res.status}`);
-        }
-
-        const json: ApiResponse = await res.json();
-
-        if (json.success && json.data) {
-          setDashboardData(json.data);
-          console.log("✅ Dashboard data fetched successfully:", json.data);
-        } else {
-          throw new Error("API response invalid or missing data.");
-        }
-      } catch (err: any) {
-        console.error("❌ API Fetch Error:", err.message);
-        setError(err.message);
-        setDashboardData(null);
-      } finally {
-        setLoading(false);
+      if (!token) {
+        throw new Error("Authorization token not found. Please login again.");
       }
-    };
 
-    fetchDashboardData();
-  }, []);
+      const res = await fetch(BASE_URL, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (res.status === 401) {
+        throw new Error(
+          "401 Unauthorized: Token is invalid or expired. Please login again."
+        );
+      }
+
+      if (!res.ok) {
+        throw new Error(`Failed to fetch data. HTTP Status: ${res.status}`);
+      }
+
+      const json: ApiResponse = await res.json();
+
+      if (json.success && json.data) {
+        setDashboardData(json.data);
+        console.log("✅ Dashboard data fetched successfully:", json.data);
+      } else {
+        throw new Error("API response invalid or missing data.");
+      }
+    } catch (err: any) {
+      console.error("❌ API Fetch Error:", err.message);
+      setError(err.message);
+      setDashboardData(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  fetchDashboardData();
+}, []);
+
 
   const cardMapping = [
     { label: "Active Vendors", key: "vendors" },

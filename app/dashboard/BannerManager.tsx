@@ -1,7 +1,16 @@
 "use client";
 
 import { useState, useMemo, useEffect, useCallback } from "react";
-import { Trash2, Loader2, Plus, Link as LinkIcon } from "lucide-react";
+import { Trash2, Loader2, Plus, } from "lucide-react";
+import { getToken } from "../utils/authstorage ";
+
+interface Banner {
+  id: string;
+  src: string;
+  title?: string;
+  link?: string;
+  placement: string;
+}
 
 const BASE_API = "https://api.viafarm.in";
 const POST_BANNERS_URL = `${BASE_API}/api/admin/manage-app/banners`;
@@ -38,7 +47,7 @@ const getGroupName = (placement: string) => {
 
 // ---------------- FETCH HOOK ----------------
 const useBannersFetcher = () => {
-  const [banners, setBanners] = useState<any[]>([]);
+  const [banners, setBanners] = useState<Banner[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -47,8 +56,7 @@ const useBannersFetcher = () => {
     setError(null);
 
     try {
-      const token =
-        localStorage.getItem("token") || sessionStorage.getItem("token") || "";
+      const token = getToken();
 
       if (!token) throw new Error("No token found. Please login again.");
 
@@ -86,7 +94,6 @@ const useBannersFetcher = () => {
 
 // ---------------- BANNER CARD ----------------
 const BannerCard = ({ banner, handleDelete, isDeleting, isVerticalStyle }: any) => {
-  const [connectedUrl, setConnectedUrl] = useState("");
 
   return (
     <div className="p-3 transition hover">
@@ -94,7 +101,6 @@ const BannerCard = ({ banner, handleDelete, isDeleting, isVerticalStyle }: any) 
         className={`relative w-full overflow-hidden rounded-lg cursor-pointer ${
           isVerticalStyle ? "h-[180px]" : "h-[180px]"
         }`}
-        onClick={() => setConnectedUrl(banner.link || banner.src)}
       >
         <img
           src={banner.src}
@@ -145,8 +151,7 @@ const AddImagesButton = ({ placement, setBanners }: any) => {
     setIsLoading(true);
 
     try {
-      const token =
-        localStorage.getItem("token") || sessionStorage.getItem("token") || "";
+      const token = getToken();
 
       if (!token) throw new Error("No token found. Please login again.");
 
@@ -223,8 +228,7 @@ export default function ManageBanners() {
     setBanners((b) => b.filter((x: any) => x.id !== id));
 
     try {
-      const token =
-        localStorage.getItem("token") || sessionStorage.getItem("token") || "";
+      const token = getToken();
 
       if (!token) throw new Error("No token found. Please login again.");
 
@@ -251,12 +255,15 @@ export default function ManageBanners() {
     }, {});
   }, [banners]);
 
-  const allGroups = placementKeysInOrder.map((key) => ({
+  const allGroups: {
+    placementKey: string;
+    groupName: string;
+    banners: Banner[];
+  }[] = placementKeysInOrder.map((key) => ({
     placementKey: key,
     groupName: getGroupName(key),
     banners: grouped[key] || [],
   }));
-
   const left = allGroups.slice(0, 1);
   const right = allGroups.slice(1);
 

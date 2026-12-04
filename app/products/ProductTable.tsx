@@ -13,7 +13,7 @@ import {
   PlusCircle,
   SlidersHorizontal,
 } from "lucide-react";
-
+import { getToken } from "../utils/authstorage ";
 /**
  * Professional refactor:
  * - useProducts hook to fetch + manage list
@@ -92,12 +92,12 @@ function useProducts() {
       setLoading(true);
       setError(null);
 
-      const token = localStorage.getItem("token");
-      if (!token) {
-        setError("No authorization token found. Please log in.");
-        setLoading(false);
-        return;
-      }
+      const token = getToken();
+        if (!token) {
+          setError("No authorization token found. Please log in.");
+          setLoading(false);
+          return;
+        }
 
       const res = await fetch(`${API_LIST_URL}?limit=1000`, {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -215,8 +215,8 @@ export default function ProductTable() {
         setOpenActionMenu(null);
         setProductIdForDrawer(id);
 
-        const token = localStorage.getItem("token");
-        if (!token) throw new Error("No authorization token found.");
+        const token = getToken();
+          if (!token) throw new Error("No authorization token found.");
 
         const res = await fetch(`${BASE_URL}/api/admin/products/${id}`, {
           headers: {
@@ -267,7 +267,7 @@ export default function ProductTable() {
         const confirmed = window.confirm("⚠️ Are you sure you want to delete this product?");
         if (!confirmed) return;
 
-        const token = localStorage.getItem("token");
+        const token = getToken();
         if (!token) {
           alert("No authorization token found. Please log in again.");
           return;
@@ -669,7 +669,7 @@ function AddNutritionDrawer({ product, onClose, onSaved }: any) {
         additionalNote: additionalNote || undefined,
       };
 
-      const token = localStorage.getItem("token");
+      const token = getToken();
       if (!token) throw new Error("No token found");
 
       const res = await fetch(API_UPDATE_URL, {

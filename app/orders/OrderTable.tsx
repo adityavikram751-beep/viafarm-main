@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { Search, SlidersHorizontal, Eye, X, Check } from "lucide-react";
+import { getToken } from "../utils/authstorage ";
 
 interface Order {
   _id: string;
@@ -52,8 +53,10 @@ export default function BuyerOrdersPanel() {
     const fetchOrders = async () => {
       try {
         setLoading(true);
-        const token =
-          localStorage.getItem("token") || sessionStorage.getItem("token") || "";
+        const token = getToken();
+        if (!token) {
+          throw new Error("Authentication token not found. Please login again.");
+        }
 
         const res = await fetch(`${baseURL}/api/admin/orders`, {
           headers: {
@@ -89,9 +92,12 @@ export default function BuyerOrdersPanel() {
     const fetchOrderDetails = async () => {
       try {
         setDetailsLoading(true);
-        const token =
-          localStorage.getItem("token") || sessionStorage.getItem("token") || "";
+        const token = getToken();
 
+        if (!token) {
+          throw new Error("Authentication token not found. Please login again.");
+        }
+        
         const res = await fetch(`${baseURL}/api/admin/orders/${selectedOrderId}`, {
           headers: {
             "Content-Type": "application/json",

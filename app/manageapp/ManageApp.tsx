@@ -18,6 +18,7 @@ import {
   Clock,
   ChevronLeft,
 } from "lucide-react";
+import { getToken } from "../utils/authstorage ";
 
 /* ---------------- CONFIG ---------------- */
 const BASE_API = "https://api.viafarm.in";
@@ -279,25 +280,17 @@ export default function ManageApp() {
   const [supportEditField, setSupportEditField] = useState<string | null>(null);
   const [supportTempValue, setSupportTempValue] = useState<string>("");
 
-  /* helper auth */
-  const extractToken = (raw: string | null) => {
-    if (!raw) return "";
-    try {
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === "object" && parsed.token)
-        return String(parsed.token);
-    } catch {}
-    return raw ?? "";
-  };
   const getAuthConfig = () => {
-    let token = "";
-    if (typeof window !== "undefined") {
-      const ls = localStorage.getItem("token");
-      const ss = sessionStorage.getItem("token");
-      token = extractToken(ls) || extractToken(ss) || "";
-    }
+    const token = getToken();
+
     if (!token) return {};
-    return { headers: { Authorization: `Bearer ${token}` } };
+
+    return {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+    };
   };
 
   const parseJwtPayload = (token: string): any | null => {
@@ -318,13 +311,25 @@ export default function ManageApp() {
   };
 
   const getCurrentUserId = (): string | null => {
-    if (typeof window === "undefined") return null;
-    const rawToken = extractToken(localStorage.getItem("token")) || extractToken(sessionStorage.getItem("token")) || "";
+    const rawToken = getToken();
+  
     if (!rawToken) return null;
+  
     const payload = parseJwtPayload(rawToken);
+  
     if (!payload || typeof payload !== "object") return null;
-    const id = payload.vendorId ?? payload.userId ?? payload.id ?? payload._id ?? payload.vendor?._id ?? payload.vendor?.id ?? "";
+  
+    const id =
+      payload.vendorId ??
+      payload.userId ??
+      payload.id ??
+      payload._id ??
+      payload.vendor?._id ??
+      payload.vendor?.id ??
+      "";
+  
     const value = String(id ?? "").trim();
+  
     return value || null;
   };
 

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Upload, Trash2, Eye, EyeOff } from "lucide-react";
 import { capitalizeFirstWord } from "@/lib/utils";
 import socket from "../lib/socket";
+import { getToken } from "../utils/authstorage ";
 
 export default function SettingsPage() {
   const BASE_URL = "https://api.viafarm.in";
@@ -37,7 +38,7 @@ export default function SettingsPage() {
     newOrderPlaced: false,
   });
 
-  const getToken = () => localStorage.getItem("token");
+  const token = getToken();
 
   const safeJson = async (res: Response) => {
     const text = await res.text();

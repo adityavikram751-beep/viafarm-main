@@ -1,32 +1,45 @@
-export const dynamic = "force-dynamic";
 
-import "../globals.css"
-import type { Metadata } from "next"
-import { Sidebar } from "../login/sidebar"
+"use client";
 
-export const metadata: Metadata = {
-  title: "Via-Farm Admin Dashboard",
-  description: "Admin panel for managing vendors, buyers, products, and orders",
-}
+import "../globals.css";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Sidebar } from "../login/sidebar";
+import { getToken } from "../utils/authstorage ";
 
 export default function RootLayout({
   children,
 }: {
-  children: React.ReactNode
+  children: React.ReactNode;
 }) {
+  const router = useRouter();
+  const [authorized, setAuthorized] = useState(false);
+
+  useEffect(() => {
+    const token = getToken();
+
+    if (!token) {
+      router.replace("/login");
+    } else {
+      setAuthorized(true);
+    }
+  }, [router]);
+
+  if (!authorized) return null;
+
   return (
     <html lang="en">
       <body className="flex flex-col md:flex-row bg-gray-100 min-h-screen">
-        {/* Fixed Sidebar */}
+
         <aside className="fixed left-0 top-0 h-screen w-64 overflow-y-auto">
           <Sidebar />
         </aside>
 
-        {/* Main Content */}
-          <main className="flex-1 ml-53 p-3">
+        <main className="flex-1 ml-64 p-3">
           {children}
         </main>
+
       </body>
     </html>
-  )
+  );
 }

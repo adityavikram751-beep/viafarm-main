@@ -6,6 +6,7 @@ import { X, Trash2 } from "lucide-react";
 import axios from "axios";
 import socket from "../lib/socket";
 import { useRouter } from "next/navigation";
+import { getAuthConfig } from "../utils/authstorage ";
 
 /* ---------------- CONFIG ---------------- */
 const BASE_URL = "https://api.viafarm.in";
@@ -37,30 +38,34 @@ const Topbar: React.FC = () => {
     year: "numeric",
   });
 
-  const getAuthConfig = () => {
-    const token = localStorage.getItem("token");
-    return { headers: { Authorization: `Bearer ${token}` } };
-  };
-
-  /* FETCH PROFILE */
   const fetchProfile = async () => {
     try {
       const res = await axios.get(PROFILE_API, getAuthConfig());
+  
       const data = res.data?.data || res.data?.user || res.data;
+  
       if (data) setProfile(data);
     } catch (err) {
       console.error("❌ Profile fetch failed:", err);
     }
   };
 
-  /* FETCH NOTIFICATIONS */
   const fetchNotifications = async () => {
     setLoading(true);
+  
     try {
       const res = await axios.get(NOTIF_API, getAuthConfig());
+  
       const raw = res.data?.notifications ?? res.data?.data ?? res.data;
+  
       const items = Array.isArray(raw) ? raw : [];
-      items.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+  
+      items.sort(
+        (a, b) =>
+          new Date(b.createdAt || 0).getTime() -
+          new Date(a.createdAt || 0).getTime()
+      );
+  
       setNotifications(items);
     } catch (err) {
       console.error("❌ Notification fetch failed:", err);

@@ -13,6 +13,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import Image from "next/image";
+import { getToken } from "../utils/authstorage ";
 
 interface Vendor {
   _id: string;
@@ -132,7 +133,13 @@ export default function Vendors() {
     const fetchVendors = async () => {
       try {
         setLoading(true);
-        const token = localStorage.getItem("token");
+        const token = getToken();
+
+          if (!token) {
+            setError("No authorization token found. Please log in.");
+            setLoading(false);
+            return;
+          }
         const res = await axios.get(
           "https://api.viafarm.in/api/admin/vendors",
           { headers: { Authorization: `Bearer ${token}` } }
@@ -172,7 +179,13 @@ export default function Vendors() {
       setProductFilter("All");
       setModalCategory("All Categories");
       setVendorProducts([]);
-      const token = localStorage.getItem("token");
+      const token = getToken();
+
+        if (!token) {
+          setError("No authorization token found. Please log in.");
+          setLoading(false);
+          return;
+        }
 
       const res = await axios.get(
         `https://api.viafarm.in/api/admin/vendor/${vendor._id}`,
@@ -217,7 +230,13 @@ export default function Vendors() {
 
   const handleToggleBlock = async (vendor: Vendor) => {
     try {
-      const token = localStorage.getItem("token");
+      const token = getToken();
+
+        if (!token) {
+          setError("No authorization token found. Please log in.");
+          setLoading(false);
+          return;
+        }
       const newStatus = vendor.status === "Blocked" ? "Active" : "Blocked";
       const res = await axios.put(
         `https://api.viafarm.in/api/admin/vendors/${vendor._id}/status`,
@@ -238,7 +257,13 @@ export default function Vendors() {
   const handleApproveVendor = async (vendor: Vendor) => {
     if (!confirm(`Approve vendor ${vendor.name}?`)) return;
     try {
-      const token = localStorage.getItem("token");
+      const token = getToken();
+
+      if (!token) {
+        setError("No authorization token found. Please log in.");
+        setLoading(false);
+        return;
+      }
       const res = await axios.put(
         `https://api.viafarm.in/api/admin/vendors/${vendor._id}/approve`,
         {},
@@ -275,7 +300,13 @@ export default function Vendors() {
     }
     if (!confirm(`Reject vendor ${selectedVendor.name}?`)) return;
     try {
-      const token = localStorage.getItem("token");
+      const token = getToken();
+
+      if (!token) {
+        setError("No authorization token found. Please log in.");
+        setLoading(false);
+        return;
+      }
       const res = await axios.put(
         `https://api.viafarm.in/api/admin/vendors/${selectedVendor._id}/reject`,
         { rejectionReason: rejectReason },
@@ -305,7 +336,13 @@ export default function Vendors() {
   const handleDeleteVendor = async (vendor: Vendor) => {
     if (!confirm(`Are you sure you want to delete ${vendor.name}?`)) return;
     try {
-      const token = localStorage.getItem("token");
+      const token = getToken();
+
+      if (!token) {
+        setError("No authorization token found. Please log in.");
+        setLoading(false);
+        return;
+      }
       const res = await axios.delete(
         `https://api.viafarm.in/api/admin/vendors/${vendor._id}`,
         { headers: { Authorization: `Bearer ${token}` } }

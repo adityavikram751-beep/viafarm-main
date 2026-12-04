@@ -6,6 +6,7 @@ import { X, Trash2 } from "lucide-react";
 import axios from "axios";
 import socket from "../lib/socket";
 import { useRouter } from "next/navigation";
+import { getToken } from "../utils/authstorage ";
 
 /* ---------------- CONFIG ---------------- */
 const BASE_URL = "https://api.viafarm.in";
@@ -38,44 +39,89 @@ const Topbar: React.FC = () => {
   });
 
   const getAuthConfig = () => {
-    const token = localStorage.getItem("token");
-    return { headers: { Authorization: `Bearer ${token}` } };
+    const token = getToken();
+  
+    if (!token) {
+      router.replace("/login");
+      return null;
+    }
+  
+    return {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    };
   };
 
-  /* FETCH PROFILE */
   const fetchProfile = async () => {
     try {
-      const res = await axios.get(PROFILE_API, getAuthConfig());
+      const config = getAuthConfig();
+  
+      if (!config) return;
+  
+      const res = await axios.get(PROFILE_API, config);
+  
       const data = res.data?.data || res.data?.user || res.data;
+  
       if (data) setProfile(data);
-    } catch (err) {
-      console.error("❌ Profile fetch failed:", err);
+  
+    } catch (err: any) {
+      console.error("Profile fetch failed:", err);
+  
+      if (err.response?.status === 401) {
+        router.replace("/login");
+      }
     }
   };
 
-  /* FETCH NOTIFICATIONS */
   const fetchNotifications = async () => {
+    const config = getAuthConfig();
+  
+    if (!config) return;
+  
     setLoading(true);
+  
     try {
-      const res = await axios.get(NOTIF_API, getAuthConfig());
+      const res = await axios.get(NOTIF_API, config);
+  
       const raw = res.data?.notifications ?? res.data?.data ?? res.data;
+  
       const items = Array.isArray(raw) ? raw : [];
-      items.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+  
+      items.sort(
+        (a, b) =>
+          new Date(b.createdAt || 0).getTime() -
+          new Date(a.createdAt || 0).getTime()
+      );
+  
       setNotifications(items);
-    } catch (err) {
-      console.error("❌ Notification fetch failed:", err);
+  
+    } catch (err: any) {
+      console.error("Notification fetch failed:", err);
+  
+      if (err.response?.status === 401) {
+        router.replace("/login");
+      }
+  
     } finally {
       setLoading(false);
     }
   };
-
   /* MARK AS READ */
   const markAsRead = async (_id: string) => {
     try {
-      await axios.put(`${NOTIF_API}/${_id}/read`, {}, getAuthConfig());
-      setNotifications((prev) => prev.map((n) => (n._id === _id ? { ...n, isRead: true } : n)));
+      const config = getAuthConfig();
+      if (!config) return;
+  
+      await axios.put(`${NOTIF_API}/${_id}/read`, {}, config);
+  
+      setNotifications((prev) =>
+        prev.map((n) =>
+          n._id === _id ? { ...n, isRead: true } : n
+        )
+      );
     } catch (err) {
-      console.error("❌ Failed to mark as read:", err);
+      console.error("Failed to mark as read:", err);
     }
   };
 
@@ -124,13 +170,18 @@ const Topbar: React.FC = () => {
     };
   }, []);
 
-  /* DELETE ONE */
   const deleteNotification = async (_id: string, e?: any) => {
     if (e) e.stopPropagation();
+  
+    const config = getAuthConfig();
+    if (!config) return;
+  
     setNotifications((prev) => prev.filter((n) => n._id !== _id));
+  
     try {
-      await axios.delete(`${NOTIF_API}/${_id}`, getAuthConfig());
-    } catch {
+      await axios.delete(`${NOTIF_API}/${_id}`, config);
+    } catch (err) {
+      console.error("Delete notification failed:", err);
       fetchNotifications();
     }
   };
@@ -138,14 +189,19 @@ const Topbar: React.FC = () => {
   /* DELETE ALL */
   const deleteAllNotifications = async () => {
     if (!window.confirm("Delete all notifications?")) return;
+  
+    const config = getAuthConfig();
+    if (!config) return;
+  
     try {
-      await axios.delete(DEL_ALL_API, getAuthConfig());
+      await axios.delete(DEL_ALL_API, config);
       setNotifications([]);
-    } catch {
+    } catch (err) {
+      console.error("Delete all notifications failed:", err);
       fetchNotifications();
     }
   };
-
+  
   const unreadCount = notifications.filter((n) => !n.isRead).length;
 
   return (

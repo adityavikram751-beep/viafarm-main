@@ -6,6 +6,7 @@ import { X, Trash2 } from "lucide-react";
 import axios from "axios";
 import socket from "../lib/socket";
 import { useRouter } from "next/navigation";
+import { getToken } from "../utils/authstorage ";
 
 /* ---------------- CONFIG ---------------- */
 const BASE_URL = "https://api.viafarm.in";
@@ -38,8 +39,18 @@ const Topbar: React.FC = () => {
   });
 
   const getAuthConfig = () => {
-    const token = localStorage.getItem("token");
-    return { headers: { Authorization: `Bearer ${token}` } };
+    const token = getToken();
+  
+    if (!token) {
+      throw new Error("No auth token found. Please login again.");
+    }
+  
+    return {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+    };
   };
 
   /* FETCH PROFILE */

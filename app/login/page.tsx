@@ -1,14 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import axios from "axios";
 import { useRouter } from "next/navigation";
-
+import { setToken ,getToken ,clearToken } from "../utils/authstorage ";
 const BASE_URL = "https://api.viafarm.in";
 
 export default function LoginPage() {
   const router = useRouter();
+  useEffect(() => {
+    const token = getToken();
+  
+    if (token) {
+      router.replace("/dashboard");
+    }
+  }, [router]);
 
   const [isForgotOpen, setIsForgotOpen] = useState(false);
   const [forgotStep, setForgotStep] = useState<
@@ -39,27 +46,42 @@ export default function LoginPage() {
       setForgotStep("email");
     }
   };
-
-  /* ================= LOGIN ================= */
+  
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+
     setLoginLoading(true);
+
     try {
       const res = await axios.post(
         `${BASE_URL}/api/auth/admin-login`,
         { email, password },
-        { headers: { "Content-Type": "application/json" } }
+        {
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
       );
 
       if (res.data?.success && res.data?.token) {
-        localStorage.setItem("token", res.data.token);
-        localStorage.setItem("isLoggedIn", "true");
-        router.push("/dashboard");
+        setToken(res.data.token);
+
+        const savedToken = getToken();
+
+        if (!savedToken) {
+          alert("Token could not be saved. Please try again.");
+          return;
+        }
+
+        router.replace("/dashboard");
       } else {
         alert(res.data?.message || "Invalid login credentials");
       }
     } catch (err: any) {
-      alert(err?.response?.data?.message || "Login failed");
+      alert(
+        err?.response?.data?.message ||
+        "Login failed. Please check your credentials."
+      );
     } finally {
       setLoginLoading(false);
     }

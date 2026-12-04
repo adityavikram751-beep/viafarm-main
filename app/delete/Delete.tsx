@@ -14,6 +14,7 @@ import {
   X,
   AlertTriangle,
 } from "lucide-react";
+import { getToken } from "../utils/authstorage ";
 
 const BASE_URL = "https://api.viafarm.in";
 
@@ -66,7 +67,11 @@ export default function DeleteRequestsPage() {
   });
 
   const getAuthHeaders = () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
+  
+    if (!token) {
+      throw new Error("Admin token not found. Please login again.");
+    }
   
     return {
       "Content-Type": "application/json",
@@ -83,20 +88,11 @@ const updateStatus = async (
     setActionLoading(true);
     setError("");
 
-    const token = localStorage.getItem("token");
-
-    if (!token) {
-      throw new Error("Admin token not found. Please login again.");
-    }
-
     const response = await fetch(
       `${BASE_URL}/api/account-deletion/account-deletion-request`,
       {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: getAuthHeaders(),
         body: JSON.stringify({
           requestId: id,
           action: status === "Approved" ? "approve" : "reject",
@@ -151,20 +147,11 @@ const fetchRequests = async () => {
     setLoading(true);
     setError("");
 
-    const token = localStorage.getItem("token");
-
-    if (!token) {
-      throw new Error("Admin token not found. Please login again.");
-    }
-
     const response = await fetch(
       `${BASE_URL}/api/account-deletion/admin/requests`,
       {
         method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
+        headers: getAuthHeaders(),
       }
     );
 

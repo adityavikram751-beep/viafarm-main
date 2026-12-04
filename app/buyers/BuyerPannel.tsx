@@ -12,6 +12,9 @@ import {
   ArrowUpDown,
 } from "lucide-react";
 import Image from "next/image";
+import axios from "axios";
+import { getToken } from "../utils/authstorage ";
+import { useRouter } from "next/navigation";
 
 interface Address {
   city?: string;
@@ -85,6 +88,7 @@ const formatLocation = (location: string | Record<string, any>): string => {
 };
 
 export default function BuyersPanel() {
+  const router = useRouter();
   const [buyers, setBuyers] = useState<Buyer[]>([]);
   const [filteredBuyers, setFilteredBuyers] = useState<Buyer[]>([]);
   const [buyerDetail, setBuyerDetail] = useState<BuyerDetail | null>(null);
@@ -98,37 +102,41 @@ export default function BuyersPanel() {
   const modalRef = useRef<HTMLDivElement>(null);
   const rowsPerPage = 12;
 
-  useEffect(() => {
-    const fetchBuyers = async () => {
-      try {
-        setLoading(true);
-        const token =
-          localStorage.getItem("token") || sessionStorage.getItem("token") || "";
-        if (!token) throw new Error("No authorization token found.");
+  
+useEffect(() => {
+  const fetchBuyers = async () => {
+    try {
+      const token = getToken();
 
-        const res = await fetch(`${BASE_URL}/api/admin/buyers`, {
+      if (!token) {
+        router.replace("/login");
+        return;
+      }
+
+      const res = await axios.get(
+        `${BASE_URL}/api/admin/buyers`,
+        {
           headers: {
-            "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
           },
-        });
+        }
+      );
 
-        if (res.status === 401) throw new Error("Unauthorized! Token invalid or expired.");
-        if (!res.ok) throw new Error(`HTTP error! ${res.status}`);
+      setBuyers(res.data.data || []);
 
-        const data = await res.json();
-        const buyersList = data.data || data;
-        setBuyers(buyersList);
-        setFilteredBuyers(buyersList);
-      } catch (err: any) {
-        console.error("❌ Error fetching buyers:", err);
-        setError(err.message || "Error fetching buyers");
-      } finally {
-        setLoading(false);
+    } catch (error: any) {
+      console.error("Error fetching buyers:", error);
+
+      if (error.response?.status === 401) {
+        router.replace("/login");
       }
-    };
-    fetchBuyers();
-  }, []);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  fetchBuyers();
+}, [router]);
 
   useEffect(() => {
     const q = searchQuery.toLowerCase();
@@ -166,8 +174,7 @@ export default function BuyersPanel() {
 
   const handleDelete = async (buyerId: string) => {
     try {
-      const token =
-        localStorage.getItem("token") || sessionStorage.getItem("token") || "";
+      const token = getToken();
       if (!token) throw new Error("No authorization token found.");
 
       const res = await fetch(`${BASE_URL}/api/admin/users/${buyerId}`, {
@@ -192,8 +199,7 @@ export default function BuyersPanel() {
 
   const handleView = async (buyerId: string) => {
     try {
-      const token =
-        localStorage.getItem("token") || sessionStorage.getItem("token") || "";
+      const token = getToken();
       if (!token) throw new Error("No authorization token found.");
 
       const res = await fetch(`${BASE_URL}/api/admin/buyer/${buyerId}`, {
