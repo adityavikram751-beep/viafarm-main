@@ -5,6 +5,7 @@ import Link from "next/link"
 import Image from "next/image"
 import { usePathname, useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
+import { clearToken } from "../utils/authstorage "
 import {
   ShoppingBasket,
   Users,
@@ -32,9 +33,10 @@ export function Sidebar() {
   const router = useRouter()
 
   const handleLogout = () => {
-    localStorage.clear()
-    router.push("/")
-  }
+    clearToken();
+    router.replace("/");
+    router.refresh();
+  };
 
   return (
     <aside className="fixed top-0 left-0 h-screen w-64 bg-white rounded-r-4xl border-r-4 border-amber-600 flex flex-col justify-between overflow-y-auto">
@@ -79,6 +81,7 @@ export function Sidebar() {
       {/* Logout Button */}
       <div className="mb-16 ml-12">
         <button
+          type="button"
           onClick={handleLogout}
           className="flex items-center text-gray-600 hover:text-red-600 transition-all font-semibold"
         >
